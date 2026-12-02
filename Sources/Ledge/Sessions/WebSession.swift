@@ -110,9 +110,7 @@ final class WebSession: NSObject, ObservableObject {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = dataStore
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
-        // Safari-compatible UA so Google/Meta-style sign-in flows do not
-        // reject the embedded view as an unsupported browser.
-        configuration.applicationNameForUserAgent = "Version/17.4 Safari/605.1.15"
+        configuration.applicationNameForUserAgent = SafariUserAgent.applicationName
         configuration.allowsAirPlayForMediaPlayback = true
         // Element full screen powers both full-screen video and the
         // Picture-in-Picture control inside embedded players.
