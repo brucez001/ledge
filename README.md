@@ -24,7 +24,7 @@ terminals.
 > and macOS asks for an extra confirmation on first launch. There is no
 > automatic updater.
 
-https://github.com/user-attachments/assets/cc7fc85f-4968-4e58-8821-4fec0083e260
+https://github.com/user-attachments/assets/dde200a0-547c-41e8-bd6f-c03f5a4d28e6
 
 ## Download
 
