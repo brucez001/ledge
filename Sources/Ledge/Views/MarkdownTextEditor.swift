@@ -233,7 +233,10 @@ struct MarkdownTextEditor: NSViewRepresentable {
         // Only sync when the model genuinely diverges (a note reloaded from
         // disk, say). Rewriting the string on every pass would fight the
         // user's own typing and reset the selection.
-        if textView.string != text {
+        //
+        // An input method's uncommitted text (pinyin, say) is in the view but
+        // not in the model: AppKit posts no text change until it is committed.
+        if textView.string != text, !textView.hasMarkedText() {
             let selection = textView.selectedRange()
             textView.string = text
             let length = (textView.string as NSString).length
@@ -280,8 +283,15 @@ struct MarkdownTextEditor: NSViewRepresentable {
         /// Guarded on the line rather than the offset: moving along a line
         /// changes nothing that is drawn, and repainting on every arrow key
         /// would be work for nothing.
+        ///
+        /// Never while an input method is composing: AppKit sends this from
+        /// inside its own storage edit, before font substitution has run, so
+        /// glyphs regenerated here come out blank for any character the
+        /// system font lacks -- all Chinese, for one. Committing the text
+        /// restyles through `textDidChange`.
         func textViewDidChangeSelection(_ notification: Notification) {
             guard rendersMarkdown, let textView = notification.object as? NSTextView else { return }
+            guard !textView.hasMarkedText() else { return }
             let line = (textView.string as NSString).lineRange(for: textView.selectedRange())
             guard line != revealedLine else { return }
             restyle(textView)
@@ -333,6 +343,16 @@ private final class MarkdownNSTextView: NSTextView {
     /// Retained so the layout manager's weak delegate lives as long as the
     /// view whose glyphs it suppresses.
     var hiddenSyntax: MarkdownHiddenSyntaxLayout?
+
+    /// AppKit reports a committed composition as a text change but not a
+    /// cancelled one, even when composing had already replaced a selection.
+    override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        let wasComposing = hasMarkedText()
+        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        if wasComposing, !hasMarkedText() {
+            didChangeText()
+        }
+    }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
